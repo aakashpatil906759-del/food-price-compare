@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FoodPriceCompare — Burger King Direct vs Swiggy vs Zomato</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0f172a',
+            card: '#1e293b'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-500/30">
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20 text-xl">
+          🍔
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">FoodPriceCompare</h1>
+          <p class="text-xs text-slate-400">Burger King Direct • Swiggy • Zomato — Full Bill & Savings</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-300 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg cursor-pointer">
+          <input id="liveFetchToggle" type="checkbox" checked class="accent-amber-500 rounded" />
+          <span>Live Playwright Fetch</span>
+        </label>
+        <button
+          id="setupProfileBtn"
+          type="button"
+          class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition"
+          title="Open persistent ./browser-profile to set your delivery address or sign in"
+        >
+          ⚙️ Browser Profile
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <!-- Search & Selection Section -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left: Search + Catalog -->
+      <div class="lg:col-span-2 bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-white">1. Search & Select Food Items</h2>
+            <p class="text-xs text-slate-400">Fuzzy-powered by Fuse.js — pick one or combine items (e.g. Whopper + Fries)</p>
+          </div>
+          <div id="categoryPills" class="flex flex-wrap gap-1.5">
+            <button data-cat="All" class="cat-pill active px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500 text-slate-950">All</button>
+            <button data-cat="Burgers" class="cat-pill px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Burgers</button>
+            <button data-cat="Combos" class="cat-pill px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Combos</button>
+            <button data-cat="Sides" class="cat-pill px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Sides</button>
+            <button data-cat="Beverages" class="cat-pill px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">Beverages</button>
+          </div>
+        </div>
+
+        <!-- Search Input -->
+        <div class="relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search food items (e.g., Burger King Whopper & fries, Crispy Veg, Shake)..."
+            class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-slate-700/80 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/60 focus:border-amber-500"
+          />
+        </div>
+
+        <!-- Catalog Grid -->
+        <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Right: Selected Tray & Compare CTA -->
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-semibold text-white">2. Your Order Tray</h2>
+            <span id="trayCount" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+              0 items
+            </span>
+          </div>
+
+          <div id="trayList" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+            <p class="text-sm text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-xl">
+              Select items from the menu to compare live prices across platforms.
+            </p>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-4 border-t border-slate-800">
+          <div class="text-xs text-slate-400 space-y-1">
+            <p class="font-medium text-slate-300">Total Bill Formula:</p>
+            <p class="font-mono text-[11px] text-slate-400">
+              Item + Delivery + Packaging + Platform Fee + 5% GST − Coupons
+            </p>
+          </div>
+
+          <button
+            id="compareBtn"
+            type="button"
+            disabled
+            class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 hover:from-amber-400 hover:to-orange-400 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+          >
+            <span>Compare Live Prices</span>
+            <span>→</span>
+          </button>
+
+          <button
+            id="clearTrayBtn"
+            type="button"
+            class="w-full py-2 px-3 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 transition"
+          >
+            Clear Selection
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status / Loading Banner -->
+    <div id="statusBanner" class="hidden rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 flex items-center gap-3 text-sm text-amber-200">
+      <div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin shrink-0"></div>
+      <span id="statusText">Launching persistent Playwright browser (./browser-profile) & intercepting JSON APIs...</span>
+    </div>
+
+    <!-- Comparison Results Section -->
+    <section id="resultsSection" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">3. Full Bill Comparison</h2>
+          <p id="resultsSubtitle" class="text-xs sm:text-sm text-slate-400"></p>
+        </div>
+        <button
+          id="openWinnerModalBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/25 transition"
+        >
+          🏆 View Best Deal Modal
+        </button>
+      </div>
+
+      <div id="platformCards" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
+    </section>
+  </main>
+
+  <!-- Cheapest Platform & Savings Popup Modal -->
+  <div
+    id="winnerModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="relative w-full max-w-lg rounded-3xl bg-slate-900 border border-emerald-500/40 shadow-2xl shadow-emerald-500/10 p-6 sm:p-7 space-y-5">
+      <button
+        id="closeModalBtn"
+        type="button"
+        aria-label="Close modal"
+        class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm transition"
+      >
+        ✕
+      </button>
+
+      <div class="space-y-2 text-center">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          🏆 Cheapest Platform Found
+        </span>
+        <h3 id="modalTitle" class="text-2xl font-extrabold text-white"></h3>
+        <p id="modalSubtitle" class="text-sm text-slate-400"></p>
+      </div>
+
+      <!-- Savings Highlight Box -->
+      <div class="grid grid-cols-2 gap-3 bg-slate-950/80 border border-slate-800 rounded-2xl p-4 text-center">
+        <div>
+          <p class="text-xs text-slate-400">Final Total Bill</p>
+          <p id="modalBestTotal" class="text-2xl font-bold text-emerald-400 mt-0.5">₹0</p>
+        </div>
+        <div class="border-l border-slate-800">
+          <p class="text-xs text-slate-400">You Save Up To</p>
+          <p id="modalSavings" class="text-2xl font-bold text-amber-400 mt-0.5">₹0</p>
+        </div>
+      </div>
+
+      <!-- Quick Platform Comparison Strip -->
+      <div id="modalComparisonList" class="space-y-2 text-sm"></div>
+
+      <!-- Redirect Buttons -->
+      <div class="space-y-2.5 pt-2">
+        <a
+          id="modalPrimaryRedirect"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full py-3.5 px-4 rounded-xl font-semibold text-sm bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20"
+        >
+          <span id="modalPrimaryRedirectText">Order on Cheapest Platform</span>
+          <span>↗</span>
+        </a>
+        <div id="modalOtherRedirects" class="grid grid-cols-2 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

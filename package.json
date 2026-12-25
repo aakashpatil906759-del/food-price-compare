@@ -1,0 +1,18 @@
+{
+  "name": "food-price-compare",
+  "version": "1.0.0",
+  "description": "Compare live food prices across Burger King Direct, Swiggy, and Zomato with full bill calculation",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": ["food", "price-comparison", "playwright", "express", "fuse.js", "swiggy", "zomato", "burger-king"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "fuse.js": "^7.1.0",
+    "playwright": "^1.50.1"
+  }
+}
